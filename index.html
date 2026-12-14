@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Loggo AI Studio • Reklam planlayıcı</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101419;color:#f3f5f7;font:16px/1.5 system-ui}main{max-width:900px;margin:auto;padding:24px 16px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{border-bottom:1px solid #353c46;padding-bottom:18px}strong,small{color:#aff19a}h1{font-size:clamp(26px,5vw,40px);letter-spacing:-1px;margin-bottom:4px}p,label{color:#bbc6d0;margin:0 0 14px}form,article{background:#1a212a;padding:18px;border:1px solid #323e4b;border-radius:18px;margin:16px 0}input,select,textarea,button{font:inherit;border-radius:10px;padding:11px;color:inherit;border:1px solid #43505d;background:#10161d;width:100%;margin-top:5px}textarea{resize:vertical;display:block}label{display:block}button{cursor:pointer;font-weight:650;background:#aff19a;color:#122010;border:none}.row button{width:auto;font-size:14px;background:#304039;color:#c3f7b5}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}h2{font-size:20px;margin:8px 0}article p{white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0;color:#e1e9f2}#status{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);background:#aff19a;color:#132618;border-radius:12px;text-align:center}#status:not(:empty){padding:10px 20px}
+</style>
+<main><header><b>◩ &nbsp; LOGGO <strong>AI Studio</strong></b><small>9:16 &nbsp; / &nbsp; 5 SAHNE</small></header>
+<h1>Reklamını planla</h1><p>Türkçe şablonlarla çalışır. Bilgilerin cihazında kalır.</p>
+<form id="brief">
+<label>Firma adı<input required name="brand" placeholder="Ör. Loggo Medya Çözümleri"></label>
+<label>Hizmetler · Her satıra bir hizmet yaz<textarea required name="services" rows="3" placeholder="Reklam senaryosu&#10;Video düzenleme&#10;Sosyal medya yönetimi"></textarea></label>
+<label>Öne çıkan özellik veya kampanya<input name="feature" placeholder="İsteğe bağlı, tam cümle yaz"></label>
+<div class="grid"><label>Sunucu<select name="host"><option>Erkek</option><option>Kadın</option></select></label><label>Hedef süre<select name="duration"><option value="37">37 saniye</option><option value="30">30 saniye</option><option value="45">45 saniye</option></select></label></div>
+<label>Kapanış cümlesi<input name="end" placeholder="Bilgi almak için bizi arayın."></label>
+<button>Beş sahneyi hazırla ↓</button></form>
+<section id="output"></section><div id="status" role="status"></div></main>
+<script>
+const out=document.querySelector('#output'),statusBox=document.querySelector('#status');
+let timer;
+function message(s){statusBox.textContent=s;clearTimeout(timer);timer=setTimeout(()=>statusBox.textContent='',2600)}
+function el(parent,tag,value){const n=document.createElement(tag);n.textContent=value;parent.append(n);return n}
+function action(parent,title,fn){el(parent,'button',title).onclick=fn}
+async function copy(value){
+ try{await navigator.clipboard.writeText(value);message('Kopyalandı')}
+ catch{const t=el(out,'textarea',value);t.readOnly=true;t.select();if(document.execCommand('copy')){t.remove();message('Kopyalandı')}else{t.focus();t.select();message('Seçili metni basılı tutarak kopyala')}}
+}
+function card(title,body){const a=el(out,'article',''),row=el(a,'div','');row.className='row';el(row,'h2',title);action(row,'Kopyala',()=>copy(body));el(a,'p',body)}
+function sentence(s){return /[.!?…]$/.test(s)?s:s+'.'}
+document.querySelector('form').onsubmit=e=>{
+ e.preventDefault();
+ const {brand,services,feature,end,host,duration}=Object.fromEntries([...new FormData(e.target)].map(([k,v])=>[k,v.trim()]));
+ const list=services.split(/\n/).map(v=>v.trim().replace(/[.!]+$/,'')).filter(Boolean);
+ if(!brand||!list.length)return message('Firma adını ve hizmeti gir');
+ const [a,b,...rest]=list, c=rest.join(', ');
+ const voice=[
+ brand+' olarak size nasıl yardımcı olabiliriz? Gelin, birlikte bakalım.',
+ a+' için önce neye ihtiyacınız olduğunu dinliyoruz. Ayrıntıları birlikte planlıyoruz.',
+ b?b+' hizmeti de sunuyoruz. Her aşamada sizi bilgilendiriyoruz.':'Hazırladığımız planı sizinle paylaşıyoruz. Onayınızla işe başlıyoruz.',
+ (c?c+' için de bize ulaşabilirsiniz. ':'Son kontrolleri ekibimizle birlikte yapıyoruz. ')+(feature?sentence(feature):'Sorularınızı tek tek yanıtlıyoruz.'),
+ brand+' ile ilk adımı bugün atın. '+sentence(end||'Detaylı bilgi almak için bize ulaşın')];
+ const shots=['İş yerinin girişinde kameraya bakarak konuşsun. Kamera yavaşça yaklaşsın.',a+' çalışmasını açık avuçla göstersin. Arka planda ekip çalışsın.',(b||a)+' sürecini anlatsın. Kamera hafifçe sağa kaysın.',(c||b||a)+' çalışmasının sonucunu göstersin. Ekip son kontrolleri yapsın.','İş yerinde kameraya bakarak gülümsesin. Kamera sabit kalsın.'];
+ if(+duration===30)for(let i=0;i<4;i++)voice[i]=[brand+' olarak hizmetlerimizi yakından tanıyalım.',a+' için ihtiyaçlarınızı dinliyoruz.',b?b+' hizmeti de sunuyoruz.':'Her adımı birlikte planlıyoruz.',voice[3]][i];
+ if(+duration===45){voice[1]+=' Sizin için önemli olan noktaları en başta belirliyoruz.';voice[2]+=' Böylece sürecin nasıl ilerlediğini her adımda takip edebilirsiniz.'}
+ out.replaceChildren();
+ const total=voice.join(' '),words=voice.map(s=>s.split(/\s+/).length),count=words.reduce((x,y)=>x+y),times=[0];
+ let sum=0;
+ words.forEach((w,i)=>{sum+=w;times.push(Math.min(duration-4+i,Math.max(times[i]+1,Math.round(duration*sum/count))))});
+ const blocks=shots.map((s,i)=>[ (i+1)+'. sahne · '+times[i]+'–'+times[i+1]+' sn','Seslendirme\n'+voice[i],'Hareketlendirme\n9:16 dikey, gerçekçi, tek kesintisiz çekim. Beş sahnede aynı '+host.toLocaleLowerCase('tr')+' sunucu, aynı kıyafet ve aynı ses. '+s+' Yalnızca sunucu yukarıdaki metni değiştirmeden Türkiye Türkçesiyle söylesin. Dudak hareketleri konuşmayla uyumlu olsun. Logo ve yazılar sabit kalsın. Müzik, efekt ve altyazı olmasın.'].join('\n\n'));
+ const all=[brand,total,...blocks].join('\n\n');
+ el(out,'h2','Reklam planı · '+duration+' sn');el(out,'p',count+' kelime · Süreler tahminidir. Hedef için dakikada yaklaşık '+Math.round(count*60/duration)+' kelime okunmalı.');
+ const row=el(out,'div','');row.className='row';action(row,'Tümünü kopyala',()=>copy(all));action(row,'Metni indir',()=>{const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([all],{type:'text/plain;charset=utf-8'}));link.download='reklam-plani.txt';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000)});
+ card('Tek metin',total);blocks.forEach(block=>{const [title,...body]=block.split('\n\n');card(title,body.join('\n\n'))});out.scrollIntoView()
+}
+</script></html>
